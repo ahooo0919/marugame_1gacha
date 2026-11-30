@@ -356,7 +356,7 @@
                         <span>🖼️</span> 結果画像を保存
                     </button>
                     <button id="share-x-btn" type="button" class="text-xs sm:text-sm bg-black hover:bg-neutral-800 text-white px-3.5 py-2 rounded-lg font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-                        <span class="font-black text-sm leading-none">𝕏</span> 画像付きでポスト
+                        <span class="font-black text-sm leading-none">𝕏</span> ポストして共有
                     </button>
                 </div>
             </div>
@@ -1383,33 +1383,12 @@
             }
         }
 
-        // X（旧Twitter）で画像付き共有
-        async function shareToX() {
+        // X（旧Twitter）で共有
+        function shareToX() {
             if (state.currentItems.length === 0) return;
             sfx.playClick(640);
             const shareText = buildShareText();
             const currentUrl = window.location.href.startsWith('http') ? window.location.href : '';
-
-            // スマホ等でWeb Share API（ファイル共有）が使える場合は画像＋テキストを直接共有シートへ送る
-            try {
-                const blob = await generateResultImageBlob();
-                if (blob && navigator.canShare) {
-                    const file = new File([blob], 'marugame_gacha.png', { type: 'image/png' });
-                    if (navigator.canShare({ files: [file] })) {
-                        await navigator.share({
-                            text: currentUrl ? `${shareText}\n${currentUrl}` : shareText,
-                            files: [file]
-                        });
-                        return;
-                    }
-                }
-            } catch (err) {
-                // キャンセルまたは非対応時は下のPC向けフォールバックへ進む
-            }
-
-            // PCブラウザ向け：結果画像を自動保存してからXの投稿画面を開く
-            await downloadResultImage(true);
-            showToast('画像を保存しました！Xの投稿欄に添付してポストできます', '🖼️');
 
             const intentUrl = new URL('https://twitter.com/intent/tweet');
             intentUrl.searchParams.set('text', shareText);
