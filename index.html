@@ -515,6 +515,8 @@
             budget: 1000,
             mode: 'balanced', // 'balanced' | 'chaos'
             kamaageDay: false, // 毎月1日限定：釜揚げうどん半額モード
+            soshinaMode: false, // 隠し機能：粗品の2,040円やりたい放題モード
+            secretTapCount: 0,
             currentItems: [], // { uid, item, locked }
             isSpinning: false,
             soundEnabled: true,
@@ -634,9 +636,321 @@
         }
         const sfx = new SoundFX();
 
-        // カテゴリ別SVGイラスト生成
-        function getCategorySVG(category) {
-            switch (category) {
+        // 天ぷら商品別SVGイラスト生成
+        function getTempuraSVG(itemId) {
+            switch (itemId) {
+                case 't_ebi': // えび天（赤い尾とサクサク衣の反り）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="52" rx="22" ry="5" fill="#e5dec9"/>
+                        <path d="M47 16L55 12L52 21L56 24L46 25Z" fill="#e04338" stroke="#a82820" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M14 44C14 36 22 25 36 19C41 17 46 18 47 22C48 26 42 32 34 38C26 44 19 48 15 46C13.5 45.2 13.5 44.5 14 44Z" fill="#f5be4f" stroke="#c7831e" stroke-width="2.2"/>
+                        <circle cx="25" cy="37" r="1.8" fill="#fff0b8"/>
+                        <circle cx="33" cy="30" r="2" fill="#fff0b8"/>
+                        <circle cx="40" cy="24" r="1.6" fill="#fff0b8"/>
+                    </svg>`;
+                case 't_kashiwa': // かしわ天（大判でジューシーな鶏天）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="23" ry="5.5" fill="#e5dec9"/>
+                        <path d="M13 36C12 25 22 17 34 18C45 19 52 26 50 36C48 44 39 47 28 46C19 45 14 42 13 36Z" fill="#e8a43a" stroke="#b57116" stroke-width="2.3"/>
+                        <path d="M21 27C27 24 36 25 42 29" stroke="#fae0a8" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="25" cy="36" r="2" fill="#fae0a8"/>
+                        <circle cx="37" cy="36" r="2.2" fill="#fae0a8"/>
+                    </svg>`;
+                case 't_kakiage': // 野菜かき揚げ（立体的な野菜と衣の集合）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="23" ry="5.5" fill="#e5dec9"/>
+                        <path d="M15 41C14 29 21 18 32 18C43 18 50 29 49 41C48 45 41 47 32 47C23 47 16 45 15 41Z" fill="#f2b84b" stroke="#c7831e" stroke-width="2.2"/>
+                        <path d="M21 34L29 24M27 39L39 26M34 40L43 32" stroke="#e8742c" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M20 28L31 37M30 22L40 35" stroke="#539e46" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="24" cy="41" r="2" fill="#fff0b8"/>
+                        <circle cx="38" cy="40" r="2" fill="#fff0b8"/>
+                    </svg>`;
+                case 't_chikuwa': // ちくわ天（青のり散る筒状磯辺風）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="22" ry="5" fill="#e5dec9"/>
+                        <path d="M13 39L43 17C46 15 51 19 49 23L19 45C16 47 11 42 13 39Z" fill="#f3bd52" stroke="#c7831e" stroke-width="2.2"/>
+                        <ellipse cx="46" cy="20" rx="3.5" ry="5" transform="rotate(-36 46 20)" fill="#fff8e7" stroke="#c7831e" stroke-width="1.5"/>
+                        <circle cx="46" cy="20" r="1.5" fill="#8a5629"/>
+                        <circle cx="26" cy="34" r="1.5" fill="#3a7d34"/>
+                        <circle cx="34" cy="28" r="1.6" fill="#3a7d34"/>
+                        <circle cx="31" cy="33" r="1.3" fill="#3a7d34"/>
+                        <circle cx="39" cy="24" r="1.4" fill="#3a7d34"/>
+                    </svg>`;
+                case 't_tamago': // 半熟玉子天（衣からとろ〜り黄身）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="21" ry="5" fill="#e5dec9"/>
+                        <ellipse cx="32" cy="34" rx="16" ry="14" fill="#f2b84b" stroke="#c7831e" stroke-width="2.2"/>
+                        <ellipse cx="32" cy="34" rx="11" ry="9.5" fill="#fffdf7"/>
+                        <circle cx="32" cy="35" r="6.5" fill="#ff9d1c"/>
+                        <circle cx="30" cy="33" r="1.8" fill="#ffe399"/>
+                    </svg>`;
+                case 't_ika': // いか天（白い断面が見える短冊天ぷら）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="22" ry="5" fill="#e5dec9"/>
+                        <rect x="15" y="23" width="34" height="20" rx="8" transform="rotate(-12 32 33)" fill="#f5c35b" stroke="#c7831e" stroke-width="2.2"/>
+                        <path d="M22 30L42 26" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="24" cy="38" r="1.8" fill="#fff0b8"/>
+                        <circle cx="38" cy="35" r="1.8" fill="#fff0b8"/>
+                    </svg>`;
+                case 't_satsuma': // さつまいも天（紫皮とほくほく黄色）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="22" ry="5" fill="#e5dec9"/>
+                        <ellipse cx="32" cy="34" rx="18" ry="13" transform="rotate(-10 32 34)" fill="#f7cf46" stroke="#8c2d5c" stroke-width="3.2"/>
+                        <ellipse cx="32" cy="34" rx="15.5" ry="10.5" transform="rotate(-10 32 34)" stroke="#e09f24" stroke-width="1.2" stroke-dasharray="3 2"/>
+                        <circle cx="27" cy="32" r="1.5" fill="#fff4b8"/>
+                        <circle cx="36" cy="35" r="1.8" fill="#fff4b8"/>
+                    </svg>`;
+                case 't_renkon': // れんこん天（穴の開いた輪切りフォルム）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="21" ry="5" fill="#e5dec9"/>
+                        <circle cx="32" cy="33" r="15" fill="#f3be52" stroke="#c7831e" stroke-width="2.3"/>
+                        <circle cx="32" cy="33" r="11.5" fill="#faecc8"/>
+                        <circle cx="32" cy="33" r="2" fill="#c7831e"/>
+                        <circle cx="32" cy="26.5" r="2.2" fill="#c7831e"/>
+                        <circle cx="38" cy="30.5" r="2.2" fill="#c7831e"/>
+                        <circle cx="36" cy="38" r="2.2" fill="#c7831e"/>
+                        <circle cx="28" cy="38" r="2.2" fill="#c7831e"/>
+                        <circle cx="26" cy="30.5" r="2.2" fill="#c7831e"/>
+                    </svg>`;
+                case 't_kisu': // キス天（開き魚の優雅な三角フォルム）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="22" ry="5" fill="#e5dec9"/>
+                        <path d="M46 18L54 15L50 23L55 26L45 26Z" fill="#d9b382" stroke="#9e7442" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M14 42C16 32 28 22 45 20C43 32 34 43 22 46C17 47 13.5 45 14 42Z" fill="#f6c75e" stroke="#c7831e" stroke-width="2.2"/>
+                        <path d="M21 39L41 24" stroke="#fff3c4" stroke-width="2" stroke-linecap="round"/>
+                    </svg>`;
+                case 't_kabocha': // かぼちゃ天（緑の皮と濃いオレンジ黄色）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="22" ry="5" fill="#e5dec9"/>
+                        <path d="M15 39C17 24 27 18 47 21C49 34 40 44 22 44C17 44 14.5 42 15 39Z" fill="#f5a623" stroke="#c7831e" stroke-width="2.2"/>
+                        <path d="M16 39C18 25 27 19 46 21" stroke="#366e32" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="30" cy="33" r="1.8" fill="#ffe19c"/>
+                        <circle cx="37" cy="29" r="1.5" fill="#ffe19c"/>
+                    </svg>`;
+                case 't_gobokakiage': // ごぼうかき揚げ（香ばしい細切りごぼう）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="22" ry="5" fill="#e5dec9"/>
+                        <path d="M15 40C15 29 22 20 32 20C42 20 49 29 49 40C48 45 40 46 32 46C24 46 16 45 15 40Z" fill="#e3a440" stroke="#a66817" stroke-width="2.2"/>
+                        <path d="M20 36L34 24M24 41L41 27M21 28L38 40M28 23L43 36" stroke="#7d532d" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="25" cy="33" r="1.8" fill="#fce19c"/>
+                        <circle cx="36" cy="34" r="1.8" fill="#fce19c"/>
+                    </svg>`;
+                case 't_gin_anago': // 銀アナゴ天（器からはみ出る大迫力一本揚げ＋キラリ光沢）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="52" rx="24" ry="5" fill="#e5dec9"/>
+                        <path d="M9 44C12 34 26 22 52 14C55 13 57 16 55 19C44 33 27 45 13 48C10 49 8 47 9 44Z" fill="#f5b83d" stroke="#b56e12" stroke-width="2.4"/>
+                        <path d="M16 42C27 35 39 26 49 18" stroke="#fff3bd" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M17 17L19 21L23 23L19 25L17 29L15 25L11 23L15 21L17 17Z" fill="#ffd43b" stroke="#d9821e" stroke-width="1"/>
+                        <circle cx="46" cy="39" r="2" fill="#ffd43b"/>
+                    </svg>`;
+                default:
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="48" rx="22" ry="6" fill="#e5dec9"/>
+                        <path d="M16 38C16 26 24 18 35 18C45 18 50 25 48 35C46 43 38 46 27 46C20 46 16 43 16 38Z" fill="#f2b84b" stroke="#c7831e" stroke-width="2.5"/>
+                        <circle cx="26" cy="30" r="2" fill="#fce19c"/>
+                        <circle cx="35" cy="26" r="2.5" fill="#fce19c"/>
+                        <circle cx="38" cy="35" r="2" fill="#fce19c"/>
+                        <circle cx="28" cy="38" r="1.8" fill="#fce19c"/>
+                    </svg>`;
+            }
+        }
+
+        // おむすび・いなり・ごはん別SVGイラスト生成
+        function getRiceSVG(itemId) {
+            switch (itemId) {
+                case 'r_inari': // いなり（ふっくら油揚げ＆ごま）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="21" ry="5" fill="#e5dec9"/>
+                        <path d="M15 36C15 24 22 18 32 18C42 18 49 24 49 36C49 43 43 47 32 47C21 47 15 43 15 36Z" fill="#d9852b" stroke="#9e5711" stroke-width="2.2"/>
+                        <path d="M19 36C23 32 41 32 45 36" stroke="#b56718" stroke-width="1.8" stroke-linecap="round"/>
+                        <circle cx="27" cy="27" r="1.3" fill="#fff4d4"/>
+                        <circle cx="35" cy="25" r="1.3" fill="#fff4d4"/>
+                        <circle cx="32" cy="30" r="1.3" fill="#fff4d4"/>
+                    </svg>`;
+                case 'r_wasabi_inari': // わさびいなり（油揚げ＋上にちょこんと緑のわさび）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <ellipse cx="32" cy="51" rx="21" ry="5" fill="#e5dec9"/>
+                        <path d="M15 37C15 25 22 19 32 19C42 19 49 25 49 37C49 44 43 47 32 47C21 47 15 44 15 37Z" fill="#d9852b" stroke="#9e5711" stroke-width="2.2"/>
+                        <path d="M27 20C27 16 30 14 32 14C34 14 37 16 37 20C35 22 29 22 27 20Z" fill="#68b847" stroke="#3c7d24" stroke-width="1.5"/>
+                        <circle cx="26" cy="29" r="1.3" fill="#fff4d4"/>
+                        <circle cx="37" cy="29" r="1.3" fill="#fff4d4"/>
+                    </svg>`;
+                case 'r_sake': // 鮭おむすび（サーモンピンクのほぐし鮭）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M32 13L50 47C51.5 49.5 49.5 52 46.5 52H17.5C14.5 52 12.5 49.5 14 47L32 13Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M24 38H40V52H24V38Z" fill="#1e2923"/>
+                        <path d="M27 27C28 24 36 24 37 27C37.5 29.5 34.5 31 32 31C29.5 31 26.5 29.5 27 27Z" fill="#f27961"/>
+                    </svg>`;
+                case 'r_mentaiko': // 明太子おむすび（鮮やかな紅色の明太子）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M32 13L50 47C51.5 49.5 49.5 52 46.5 52H17.5C14.5 52 12.5 49.5 14 47L32 13Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M24 38H40V52H24V38Z" fill="#1e2923"/>
+                        <ellipse cx="32" cy="27.5" rx="4.5" ry="3.2" fill="#e63946"/>
+                        <circle cx="30.5" cy="27" r="0.8" fill="#ffb3b8"/>
+                        <circle cx="33.5" cy="28" r="0.8" fill="#ffb3b8"/>
+                    </svg>`;
+                case 'r_konbu': // こんぶおむすび（黒褐色の佃煮昆布）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M32 13L50 47C51.5 49.5 49.5 52 46.5 52H17.5C14.5 52 12.5 49.5 14 47L32 13Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M24 38H40V52H24V38Z" fill="#1e2923"/>
+                        <path d="M28 28C29 24.5 35 24.5 36 28C36 30.5 28 30.5 28 28Z" fill="#3d2b1f"/>
+                        <circle cx="32" cy="26" r="0.9" fill="#e8d8b5"/>
+                    </svg>`;
+                case 'r_ume': // 梅おむすび（真っ赤な梅干し）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M32 13L50 47C51.5 49.5 49.5 52 46.5 52H17.5C14.5 52 12.5 49.5 14 47L32 13Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M24 38H40V52H24V38Z" fill="#1e2923"/>
+                        <circle cx="32" cy="27.5" r="3.6" fill="#c82828"/>
+                        <circle cx="31" cy="26.5" r="1" fill="#ff9e9e"/>
+                    </svg>`;
+                case 'r_tendon': // 天丼用ごはん（お茶碗にふっくら白米＋天丼のたれ）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M12 31C12 43 20 50 32 50C44 50 52 43 52 31H12Z" fill="#3b7a57" stroke="#245238" stroke-width="2.3"/>
+                        <path d="M23 50L21 55H43L41 50" fill="#245238"/>
+                        <path d="M15 31C18 22 25 19 32 19C39 19 46 22 49 31H15Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="1.8"/>
+                        <path d="M24 23C28 25 35 23 39 26" stroke="#b56718" stroke-width="2" stroke-linecap="round"/>
+                    </svg>`;
+                default:
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M32 13L50 47C51.5 49.5 49.5 52 46.5 52H17.5C14.5 52 12.5 49.5 14 47L32 13Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M24 38H40V52H24V38Z" fill="#1e2923"/>
+                        <circle cx="32" cy="27" r="3" fill="#d9382e"/>
+                    </svg>`;
+            }
+        }
+
+        // トッピング・薬味別SVGイラスト生成
+        function getToppingSVG(itemId) {
+            switch (itemId) {
+                case 'p_ontama': // 温泉玉子（小鉢にとろっと白身＆黄身）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M13 34C13 44 21 51 32 51C43 51 51 44 51 34H13Z" fill="#1c2a44" stroke="#162238" stroke-width="2.2"/>
+                        <ellipse cx="32" cy="34" rx="16" ry="7" fill="#ffffff" stroke="#e2d8c3" stroke-width="1.5"/>
+                        <circle cx="32" cy="32" r="7.5" fill="#ff9f1c"/>
+                        <circle cx="29.5" cy="30" r="2" fill="#ffe699"/>
+                    </svg>`;
+                case 'p_oroshi': // 大根おろし（小鉢にふんわり白い山盛り）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M13 35C13 45 21 51 32 51C43 51 51 45 51 35H13Z" fill="#7a4b2a" stroke="#4a2e1b" stroke-width="2.2"/>
+                        <path d="M16 35C18 22 25 18 32 18C39 18 46 22 48 35H16Z" fill="#ffffff" stroke="#d9d2c5" stroke-width="1.8"/>
+                        <circle cx="28" cy="26" r="1.2" fill="#cfc7b8"/>
+                        <circle cx="35" cy="28" r="1.2" fill="#cfc7b8"/>
+                        <circle cx="31" cy="22" r="1.1" fill="#cfc7b8"/>
+                    </svg>`;
+                case 'p_mentai': // 明太子（小鉢に鮮やか紅色の明太子）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M13 35C13 45 21 51 32 51C43 51 51 45 51 35H13Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <path d="M20 33C20 26 27 23 35 25C41 26.5 44 30 43 34C41 37 22 37 20 33Z" fill="#e63946" stroke="#b82530" stroke-width="1.5"/>
+                        <circle cx="27" cy="30" r="1" fill="#ffb3b8"/>
+                        <circle cx="33" cy="29" r="1" fill="#ffb3b8"/>
+                        <circle cx="37" cy="32" r="1" fill="#ffb3b8"/>
+                    </svg>`;
+                case 'p_tororo': // とろろ（小鉢に真っ白とろとろ＋青海苔）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M13 34C13 44 21 51 32 51C43 51 51 44 51 34H13Z" fill="#2d5a43" stroke="#1d3d2c" stroke-width="2.2"/>
+                        <ellipse cx="32" cy="34" rx="17" ry="6.5" fill="#ffffff" stroke="#e2d8c3" stroke-width="1.5"/>
+                        <circle cx="30" cy="33" r="1.5" fill="#4f9e45"/>
+                        <circle cx="35" cy="34" r="1.3" fill="#4f9e45"/>
+                        <circle cx="32" cy="31" r="1.2" fill="#4f9e45"/>
+                    </svg>`;
+                case 'p_namatamago': // 生玉子（殻付きまたは小鉢の生卵）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M13 35C13 45 21 51 32 51C43 51 51 45 51 35H13Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <ellipse cx="32" cy="35" rx="16" ry="5.5" fill="#fff7d6"/>
+                        <circle cx="32" cy="32" r="8" fill="#ff8c00" stroke="#e07400" stroke-width="1.2"/>
+                        <circle cx="29" cy="29.5" r="2.2" fill="#ffd98e"/>
+                    </svg>`;
+                case 'p_negi': // ねぎ（小鉢に鮮やかな輪切り青ねぎ山盛り）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M14 35C14 45 22 51 32 51C42 51 50 45 50 35H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <circle cx="25" cy="31" r="4.5" fill="#4fa843" stroke="#2f7326" stroke-width="1.5"/>
+                        <circle cx="25" cy="31" r="1.8" fill="#e6f5e4"/>
+                        <circle cx="38" cy="31" r="4.5" fill="#59b84d" stroke="#2f7326" stroke-width="1.5"/>
+                        <circle cx="38" cy="31" r="1.8" fill="#e6f5e4"/>
+                        <circle cx="31.5" cy="25" r="4.8" fill="#429637" stroke="#27631f" stroke-width="1.5"/>
+                        <circle cx="31.5" cy="25" r="2" fill="#e6f5e4"/>
+                    </svg>`;
+                case 'p_shoga': // 生姜（黄金色のおろししょうが山盛り）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M14 35C14 45 22 51 32 51C42 51 50 45 50 35H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <path d="M18 35C20 23 26 20 32 20C38 20 44 23 46 35H18Z" fill="#f2d16b" stroke="#c9a236" stroke-width="1.8"/>
+                        <path d="M26 27L30 24M33 29L38 25M28 32L35 31" stroke="#b88c21" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>`;
+                case 'p_tenkasu': // 天かす（サクサク黄金色の揚げ玉）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M14 35C14 45 22 51 32 51C42 51 50 45 50 35H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <circle cx="24" cy="31" r="4.2" fill="#f5be4f" stroke="#c7831e" stroke-width="1.4"/>
+                        <circle cx="32" cy="26" r="4.5" fill="#f7cc68" stroke="#c7831e" stroke-width="1.4"/>
+                        <circle cx="39" cy="31" r="4.2" fill="#f0b03a" stroke="#c7831e" stroke-width="1.4"/>
+                        <circle cx="29" cy="33" r="3.8" fill="#fae09e" stroke="#c7831e" stroke-width="1.2"/>
+                        <circle cx="35" cy="33" r="3.6" fill="#f5be4f" stroke="#c7831e" stroke-width="1.2"/>
+                    </svg>`;
+                case 'p_wakame': // わかめ（深緑の肉厚わかめ）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M14 35C14 45 22 51 32 51C42 51 50 45 50 35H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <path d="M19 34C18 26 24 22 30 25C34 21 43 22 44 29C46 33 42 36 36 35C30 37 22 37 19 34Z" fill="#235c3a" stroke="#153b24" stroke-width="1.8"/>
+                        <path d="M24 30C28 27 34 28 39 31" stroke="#428c60" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>`;
+                case 'p_wasabi': // わさび（鮮やかな黄緑の本わさびペースト）
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M14 35C14 45 22 51 32 51C42 51 50 45 50 35H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.2"/>
+                        <path d="M22 35C22 26 28 21 32 20C36 21 42 26 42 35H22Z" fill="#78c257" stroke="#46872a" stroke-width="1.8"/>
+                        <path d="M28 27C30 25 34 25 36 27" stroke="#b6eb9d" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>`;
+                default:
+                    return `
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+                        <path d="M14 34C14 44 22 50 32 50C42 50 50 44 50 34H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.5"/>
+                        <circle cx="27" cy="31" r="5" fill="#52a346"/>
+                        <circle cx="36" cy="31" r="5" fill="#68b85c"/>
+                        <circle cx="31" cy="27" r="4.5" fill="#438c38"/>
+                    </svg>`;
+            }
+        }
+
+        // カテゴリ・商品別SVGイラスト生成
+        function getItemSVG(item) {
+            if (item.category === 'tempura') {
+                return getTempuraSVG(item.id);
+            }
+            if (item.category === 'rice') {
+                return getRiceSVG(item.id);
+            }
+            if (item.category === 'topping') {
+                return getToppingSVG(item.id);
+            }
+            switch (item.category) {
                 case 'udon':
                     return `
                     <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
@@ -647,31 +961,8 @@
                         <path d="M19 25C25 22 33 23 43 26" stroke="#fffdf7" stroke-width="3" stroke-linecap="round"/>
                         <circle cx="38" cy="26" r="3" fill="#4f9e45"/>
                     </svg>`;
-                case 'tempura':
-                    return `
-                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
-                        <ellipse cx="32" cy="48" rx="22" ry="6" fill="#e5dec9"/>
-                        <path d="M16 38C16 26 24 18 35 18C45 18 50 25 48 35C46 43 38 46 27 46C20 46 16 43 16 38Z" fill="#f2b84b" stroke="#c7831e" stroke-width="2.5"/>
-                        <circle cx="26" cy="30" r="2" fill="#fce19c"/>
-                        <circle cx="35" cy="26" r="2.5" fill="#fce19c"/>
-                        <circle cx="38" cy="35" r="2" fill="#fce19c"/>
-                        <circle cx="28" cy="38" r="1.8" fill="#fce19c"/>
-                    </svg>`;
-                case 'rice':
-                    return `
-                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
-                        <path d="M32 13L50 47C51.5 49.5 49.5 52 46.5 52H17.5C14.5 52 12.5 49.5 14 47L32 13Z" fill="#ffffff" stroke="#d1c7b7" stroke-width="2.5" stroke-linejoin="round"/>
-                        <path d="M24 38H40V52H24V38Z" fill="#1e2923"/>
-                        <circle cx="32" cy="27" r="3" fill="#d9382e"/>
-                    </svg>`;
                 default: // topping
-                    return `
-                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
-                        <path d="M14 34C14 44 22 50 32 50C42 50 50 44 50 34H14Z" fill="#f7f4ec" stroke="#b5a68e" stroke-width="2.5"/>
-                        <circle cx="27" cy="31" r="5" fill="#52a346"/>
-                        <circle cx="36" cy="31" r="5" fill="#68b85c"/>
-                        <circle cx="31" cy="27" r="4.5" fill="#438c38"/>
-                    </svg>`;
+                    return getToppingSVG(item.id);
             }
         }
 
@@ -847,31 +1138,121 @@
             const tempuras = items.filter(e => e.item.category === 'tempura');
             const rices = items.filter(e => e.item.category === 'rice');
             const toppings = items.filter(e => e.item.category === 'topping');
+            const freeToppings = toppings.filter(e => e.item.isFree);
             const hasDonSet = udons.some(e => Boolean(e.item.isSet));
             const hasTokuUdon = udons.some(e => e.item.name.includes('（得）'));
             const hasDaiUdon = udons.some(e => e.item.name.includes('（大）'));
             const hasSeasonalUdon = udons.some(e => Boolean(e.item.tag));
             const hasGinAnago = tempuras.some(e => e.item.id === 't_gin_anago');
             const hasDiscountedKamaage = udons.some(e => isKamaageDiscounted(e.item));
+            const hasKamaageToku = udons.some(e => e.item.id === 'u_kamaage_t');
+            const hasKitsuneCombo = udons.some(e => e.item.id.startsWith('u_kitsune_')) || items.some(e => e.item.id === 'p_kitsune_age');
+
             const hasTamagoAnkakeWithShoga =
                 udons.some(e => e.item.name.includes('玉子あんかけ')) &&
                 items.some(e => e.item.id === 'p_shoga');
+            const hasKashiwaAndChikuwa =
+                tempuras.some(e => e.item.id === 't_kashiwa') &&
+                tempuras.some(e => e.item.id === 't_chikuwa');
+            const hasEbiAndKakiage =
+                tempuras.some(e => e.item.id === 't_ebi') &&
+                tempuras.some(e => e.item.id === 't_kakiage');
+            const hasDoubleTamago =
+                (udons.some(e => e.item.name.includes('玉') || e.item.name.includes('たま')) ? 1 : 0) +
+                items.filter(e => ['t_tamago', 'p_ontama', 'p_namatamago'].includes(e.item.id)).length >= 2;
+            const hasDoubleMentai =
+                items.filter(e => e.item.name.includes('明太')).length >= 2;
+            const hasNikuParty =
+                udons.some(e => e.item.name.includes('肉') || e.item.name.includes('豚') || e.item.name.includes('鴨')) &&
+                tempuras.some(e => e.item.id === 't_kashiwa');
+            const hasColdAndHot =
+                udons.some(e => e.item.name.includes('ざる') || e.item.name.includes('おろし')) &&
+                items.some(e => e.item.id === 'p_wasabi');
+            const hasInariAndUdon =
+                udons.length >= 1 &&
+                rices.some(e => e.item.id.includes('inari'));
 
+            // 1. ピッタリ賞
+            if (diff === 0 && state.soshinaMode) {
+                return '🎊🔥 2,040円ピッタリ！やりたい放題の伝説達成';
+            }
+            if (diff === 0 && state.kamaageDay && hasGinAnago) {
+                return `🎊🐟 1日限定神引き！銀アナゴ＆${budget.toLocaleString()}円ピッタリ王`;
+            }
             if (diff === 0) {
                 return `🎊 ${budget.toLocaleString()}円ピッタリ！神引きの丸亀マスター`;
+            }
+
+            // 1.5 隠し機能：2,040円やりたい放題モード専用称号
+            if (state.soshinaMode) {
+                if (tempuras.length >= 4 && rices.length >= 1) {
+                    return '👑🔥 粗品公認！？2,040円やりたい放題・天ぷら＆ご飯フルコース';
+                }
+                if (udons.length >= 2) {
+                    return '🍜🔥 やりたい放題の極み！2,040円でうどんもサイドも爆食いセット';
+                }
+                if (diff <= 50) {
+                    return '🔥⚡ 2,040円ギリギリまで攻め切る！本気のやりたい放題セット';
+                }
+                return '🔥👑 隠しモード発動！2,040円やりたい放題の贅沢お盆';
+            }
+
+            // 2. 毎月1日「釜揚げうどんの日」特別称号
+            if (hasDiscountedKamaage && hasGinAnago && tempuras.length >= 2) {
+                return '🏮🐟 1日限定フル装備！半額釜揚げ＆銀アナゴ豪華天ぷら御膳';
             }
             if (hasGinAnago) {
                 return '🐟✨ 毎月1日限定！丼からはみ出る銀アナゴ天降臨セット';
             }
+            if (hasDiscountedKamaage && hasKamaageToku && tempuras.length >= 2) {
+                return '🏮🔥 1日限定爆食い！釜揚げ（得）380円＋天ぷら山盛り祭り';
+            }
+            if (hasDiscountedKamaage && rices.length >= 2) {
+                return '🏮🍙 1日限定炭水化物祭り！半額釜揚げ＆おむすび天国';
+            }
+            if (hasDiscountedKamaage && tempuras.length >= 3) {
+                return '🏮🍤 1日限定！浮いた予算で天ぷら三昧の貴族セット';
+            }
             if (hasDiscountedKamaage && tempuras.length >= 2) {
                 return '🏮🎉 毎月1日限定！釜揚げ半額で天ぷら豪華盛りセット';
+            }
+            if (hasDiscountedKamaage && freeToppings.length >= 2) {
+                return '🏮🌿 1日限定通好み！半額釜揚げを薬味マシマシで堪能セット';
             }
             if (hasDiscountedKamaage) {
                 return '🏮✨ 毎月1日限定！釜揚げうどん半額祭り満喫セット';
             }
+
+            // 3. 特定メニューの黄金コンボ称号
             if (hasTamagoAnkakeWithShoga) {
                 return '🫚🥚 心も体もポカポカ！玉子あんかけ＆生姜の黄金コンビ';
             }
+            if (hasDoubleMentai) {
+                return '🌶️❤️ 明太好き歓喜！ピリ辛ダブル明太子づくしセット';
+            }
+            if (hasDoubleTamago) {
+                return '🥚✨ 濃厚とろ〜り！玉子愛が止まらないダブル玉子セット';
+            }
+            if (hasNikuParty) {
+                return '🥩🍗 スタミナ全開！お肉×かしわ天のわんぱく肉祭り';
+            }
+            if (hasKashiwaAndChikuwa) {
+                return '🍗🥖 丸亀二大巨頭！かしわ天＆ちくわ天の鉄板コンビ';
+            }
+            if (hasEbiAndKakiage) {
+                return '🍤🥬 サクサク王道！えび天＆野菜かき揚げの贅沢天ぷら';
+            }
+            if (hasColdAndHot) {
+                return '❄️🍃 ツンと爽快！冷やしうどん＆わさびの涼風セット';
+            }
+            if (hasKitsuneCombo) {
+                return '🦊💛 甘辛お揚げがじゅわっ！幸せのきつね満喫セット';
+            }
+            if (hasInariAndUdon && tempuras.length >= 1) {
+                return '🦊🥢 ほっとする定番！うどん＆いなり＆天ぷらの昼定食';
+            }
+
+            // 4. ボリューム・構成別称号
             if (hasDonSet) {
                 return '🍚🍜 満腹確定！うどん＆丼のダブル主役セット';
             }
@@ -898,6 +1279,9 @@
             }
             if (udons.length === 1 && tempuras.length >= 1 && rices.length >= 1 && diff <= 60) {
                 return '👑 攻守最強！王道の黄金フルコース';
+            }
+            if (freeToppings.length >= 2 && toppings.length >= 3) {
+                return '🌿✨ 薬味＆トッピング職人！無限味変マスター';
             }
             if (toppings.length >= 2) {
                 return '✨ 味変自在！こだわりトッピング職人';
@@ -991,7 +1375,7 @@
                 card.innerHTML = `
                     <div class="flex items-start gap-2.5 min-w-0 flex-1">
                         <div class="w-12 h-12 rounded-xl bg-[#f5efe4] border border-[#e3d6c1] flex items-center justify-center shrink-0 mt-0.5">
-                            ${getCategorySVG(item.category)}
+                            ${getItemSVG(item)}
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
@@ -1207,9 +1591,11 @@
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 30px "Noto Sans JP", sans-serif';
             ctx.textAlign = 'left';
-            const headerTitle = state.kamaageDay
-                ? `丸亀製麺 釜揚げうどんの日 ${state.budget.toLocaleString()}円ガチャ`
-                : `丸亀製麺 ${state.budget.toLocaleString()}円ガチャ`;
+            const headerTitle = state.soshinaMode
+                ? '丸亀製麺 2,040円やりたい放題ガチャ（隠しモード）'
+                : (state.kamaageDay
+                    ? `丸亀製麺 釜揚げうどんの日 ${state.budget.toLocaleString()}円ガチャ`
+                    : `丸亀製麺 ${state.budget.toLocaleString()}円ガチャ`);
             ctx.fillText(headerTitle, 36, 58);
 
             // 右上バッジ
@@ -1219,9 +1605,7 @@
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 17px "Noto Sans JP", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(state.kamaageDay ? '毎月1日半額祭' : 'お盆オーダー表', width - 103, 54);
-
-            // 木製お盆（トレイ）
+            ctx.fillText(state.soshinaMode ? 'やりたい放題!' : (state.kamaageDay ? '毎月1日半額祭' : 'お盆オーダー表'), width - 103, 54);
             const trayX = 32;
             const trayY = 118;
             const trayW = width - 64;
@@ -1283,6 +1667,41 @@
             const cardW = (sumW - cardGap) / cols;
             const catColors = { udon: '#1c2a44', tempura: '#d9821e', rice: '#3b7a57', topping: '#8a6d4b' };
             const catEmoji = { udon: '🍜', tempura: '🍤', rice: '🍙', topping: '🌿' };
+            const tempuraEmojiMap = {
+                t_kashiwa: '🍗',
+                t_kakiage: '🥬',
+                t_ebi: '🍤',
+                t_chikuwa: '🥖',
+                t_tamago: '🥚',
+                t_ika: '🦑',
+                t_satsuma: '🍠',
+                t_renkon: '🪷',
+                t_kisu: '🐟',
+                t_kabocha: '🎃',
+                t_gobokakiage: '🥕',
+                t_gin_anago: '✨'
+            };
+            const riceEmojiMap = {
+                r_inari: '🦊',
+                r_wasabi_inari: '🌿',
+                r_sake: '🐟',
+                r_mentaiko: '🍙',
+                r_konbu: '🍙',
+                r_ume: '🔴',
+                r_tendon: '🍚'
+            };
+            const toppingEmojiMap = {
+                p_ontama: '🥚',
+                p_oroshi: '🥣',
+                p_mentai: '🌶️',
+                p_tororo: '🥣',
+                p_namatamago: '🥚',
+                p_negi: '🧅',
+                p_shoga: '🫚',
+                p_tenkasu: '✨',
+                p_wakame: '🌿',
+                p_wasabi: '🍃'
+            };
 
             state.currentItems.forEach((entry, idx) => {
                 const { item } = entry;
@@ -1306,29 +1725,30 @@
                 ctx.fill();
                 ctx.font = '32px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText(catEmoji[item.category] || '🍜', cx + 45, cy + 62);
-
-                // カテゴリバッジ
-                const textX = cx + 90;
-                ctx.fillStyle = catColors[item.category] || '#8a6d4b';
-                drawRoundRect(ctx, textX, cy + 14, 68, 20, 4);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(item.badge, textX + 34, cy + 28);
-
-                // 価格表示
-                ctx.textAlign = 'left';
-                ctx.fillStyle = '#c83228';
-                ctx.font = '900 16px "Noto Sans JP", sans-serif';
-                const priceLabel = discounted ? `${effPrice}円（半額!）` : `${effPrice}円`;
-                ctx.fillText(priceLabel, textX + 76, cy + 29);
+                const itemIcon = (item.category === 'tempura' && tempuraEmojiMap[item.id])
+                    ? tempuraEmojiMap[item.id]
+                    : (item.category === 'rice' && riceEmojiMap[item.id])
+                        ? riceEmojiMap[item.id]
+                        : (item.category === 'topping' && toppingEmojiMap[item.id])
+                            ? toppingEmojiMap[item.id]
+                            : (catEmoji[item.category] || '🍜');
+                ctx.fillText(itemIcon, cx + 45, cy + 62);
 
                 // 商品名
                 ctx.fillStyle = '#2b1a0e';
                 ctx.font = 'bold 16px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'left';
+                const textX = cx + 90;
                 const maxNameW = cardW - 104;
+
+                // カテゴリ＆価格ラベル
+                ctx.fillStyle = catColors[item.category] || '#8a6d4b';
+                ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
+                ctx.fillText(`${item.badge}  ${effPrice}円${discounted ? '（半額!）' : ''}`, textX, cy + 32);
+
+                // 商品名本体
+                ctx.fillStyle = '#2b1a0e';
+                ctx.font = 'bold 16px "Noto Sans JP", sans-serif';
                 let displayName = item.name;
                 while (ctx.measureText(displayName).width > maxNameW && displayName.length > 4) {
                     displayName = displayName.slice(0, -1);
@@ -1491,16 +1911,44 @@
             document.querySelectorAll('.budget-opt').forEach(btn => {
                 btn.addEventListener('click', () => {
                     if (state.isSpinning) return;
+                    const clickedBudget = Number(btn.getAttribute('data-budget'));
+
+                    // 1,500円ボタンを連続10回押すと隠しモード「2,040円やりたい放題」発動
+                    if (clickedBudget === 1500) {
+                        state.secretTapCount += 1;
+                    } else {
+                        state.secretTapCount = 0;
+                    }
+
                     document.querySelectorAll('.budget-opt').forEach(b => {
-                        b.classList.remove('active', 'border-2', 'border-[#c83228]', 'bg-[#fff3f2]', 'text-[#c83228]', 'shadow-sm');
+                        b.classList.remove('active', 'border-2', 'border-[#c83228]', 'bg-[#fff3f2]', 'text-[#c83228]', 'shadow-sm', 'ring-2', 'ring-amber-400');
                         b.classList.add('border', 'border-[#d6c7b2]', 'bg-[#faf7f2]', 'text-[#5c4938]');
                     });
-                    btn.classList.add('active', 'border-2', 'border-[#c83228]', 'bg-[#fff3f2]', 'text-[#c83228]', 'shadow-sm');
-                    btn.classList.remove('border', 'border-[#d6c7b2]', 'bg-[#faf7f2]', 'text-[#5c4938]');
 
-                    state.budget = Number(btn.getAttribute('data-budget'));
-                    document.getElementById('header-budget-label').textContent = `${state.budget.toLocaleString()}円`;
-                    sfx.playClick(540);
+                    // 1,500円ボタンの表示をリセット
+                    const btn1500 = document.querySelector('.budget-opt[data-budget="1500"]');
+                    if (btn1500) {
+                        btn1500.innerHTML = '1,500円<span class="block text-[10px] font-normal opacity-80">豪遊セット</span>';
+                    }
+
+                    if (clickedBudget === 1500 && state.secretTapCount >= 10) {
+                        state.soshinaMode = true;
+                        state.budget = 2040;
+                        btn.classList.add('active', 'border-2', 'border-[#c83228]', 'bg-[#fff3f2]', 'text-[#c83228]', 'shadow-sm', 'ring-2', 'ring-amber-400');
+                        btn.classList.remove('border', 'border-[#d6c7b2]', 'bg-[#faf7f2]', 'text-[#5c4938]');
+                        btn.innerHTML = '2,040円<span class="block text-[10px] font-extrabold text-[#c83228]">やりたい放題!</span>';
+                        document.getElementById('header-budget-label').textContent = '2,040円（やりたい放題）';
+                        sfx.playFanfare(true);
+                        showToast('🔥 隠し機能解放！「2,040円やりたい放題」モード突入！', '👑');
+                    } else {
+                        state.soshinaMode = false;
+                        state.budget = clickedBudget;
+                        btn.classList.add('active', 'border-2', 'border-[#c83228]', 'bg-[#fff3f2]', 'text-[#c83228]', 'shadow-sm');
+                        btn.classList.remove('border', 'border-[#d6c7b2]', 'bg-[#faf7f2]', 'text-[#5c4938]');
+                        document.getElementById('header-budget-label').textContent = `${state.budget.toLocaleString()}円`;
+                        sfx.playClick(clickedBudget === 1500 ? 540 + state.secretTapCount * 35 : 540);
+                    }
+
                     renderTray(false);
                 });
             });
